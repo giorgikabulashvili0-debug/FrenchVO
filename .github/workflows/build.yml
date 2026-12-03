@@ -46,6 +46,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: OKULT-Voice-APK
-          path: OKULTVoice_V2.apk
+          path: OKULT-Voice.apk
           if-no-files-found: error
           retention-days: 30

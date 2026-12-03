@@ -3,13 +3,13 @@ import org.junit.Assert.*
 import org.junit.Test
 class RyanChunkTest {
     @Test fun longNarrationKeepsEveryWord() {
-        val text = (1..5000).joinToString(" ") { "mot$it" }
+        val text = (1..5000).joinToString(" ") { "word$it" }
         val chunks = RyanEngine.splitText(text)
         assertEquals(text, chunks.joinToString(" "))
         assertTrue(chunks.all { it.length <= 600 })
     }
     @Test fun sentencesRemainTogetherWherePossible() {
-        val sentence = "Bonjour, voici une phrase française. "
+        val sentence = "Here is a complete English sentence. "
         val chunks = RyanEngine.splitText(sentence.repeat(60))
         assertTrue(chunks.dropLast(1).all { it.trimEnd().endsWith(".") })
     }
