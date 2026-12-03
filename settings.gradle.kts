@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "FrenchVO"
+rootProject.name = "OKULTVoice"
 include(":app")

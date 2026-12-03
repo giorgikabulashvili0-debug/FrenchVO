@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.georgeslebatoon.frenchvo"
+    namespace = "com.okult.voice"
     compileSdk = 35
 
     compileOptions {
@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.georgeslebatoon.frenchvo"
+        applicationId = "com.okult.voice"
         ndk { abiFilters += "arm64-v8a" }
         minSdk = 29
         targetSdk = 35

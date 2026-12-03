@@ -1,4 +1,4 @@
-package com.georgeslebatoon.frenchvo
+package com.okult.voice
 
 import android.content.Context
 import com.k2fsa.sherpa.onnx.*
@@ -6,7 +6,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.util.concurrent.CancellationException
 
-class TomEngine(private val context: Context) {
+class RyanEngine(private val context: Context) {
     private var engine: OfflineTts? = null
     private fun copyAssets(path: String, target: File) {
         val children = context.assets.list(path) ?: emptyArray()
@@ -17,17 +17,17 @@ class TomEngine(private val context: Context) {
             target.parentFile?.mkdirs()
             val temporary = File(target.path + ".tmp")
             context.assets.open(path).use { input -> temporary.outputStream().use { input.copyTo(it) } }
-            check(temporary.renameTo(target)) { "Impossible de préparer la voix" }
+            check(temporary.renameTo(target)) { "Could not prepare voice" }
         }
     }
     fun generate(text: String, speed: Float, output: File, listener: Listener) {
-        val root = File(context.filesDir, "tom-v1")
+        val root = File(context.filesDir, "ryan-v1")
         if (engine == null) {
-            listener.progress("Préparation de Tom… (première utilisation)")
-            copyAssets("tom", root)
+            listener.progress("Preparing Ryan (first use)…")
+            copyAssets("ryan", root)
             if (listener.cancelled()) throw CancellationException()
             engine = OfflineTts(config = OfflineTtsConfig(model = OfflineTtsModelConfig(
-                vits = OfflineTtsVitsModelConfig(model = File(root,"fr_FR-tom-medium.onnx").path,
+                vits = OfflineTtsVitsModelConfig(model = File(root,"en_US-ryan-medium.onnx").path,
                     tokens = File(root,"tokens.txt").path, dataDir = File(root,"espeak-ng-data").path),
                 numThreads = 2)))
         }
@@ -37,7 +37,7 @@ class TomEngine(private val context: Context) {
             val sampleRate = engine!!.sampleRate()
             chunks.forEachIndexed { index, part ->
                 if (listener.cancelled()) throw CancellationException()
-                listener.progress("Tom : partie ${index + 1}/${chunks.size}…")
+                listener.progress("Ryan : part ${index + 1}/${chunks.size}…")
                 val audio = engine!!.generateWithCallback(part, 0, speed) { if (listener.cancelled()) 0 else 1 }
                 if (listener.cancelled()) throw CancellationException()
                 val bytes = ByteArray(audio.samples.size * 2)
@@ -48,7 +48,7 @@ class TomEngine(private val context: Context) {
                 wav.write(bytes)
             }
             val dataSize = (wav.length() - 44).toInt()
-            check(dataSize > 0) { "Aucun audio généré" }
+            check(dataSize > 0) { "No audio generated" }
             wav.seek(0)
             fun le(value: Int, size: Int) { repeat(size) { wav.write(value shr (it*8)) } }
             wav.writeBytes("RIFF"); le(dataSize+36,4); wav.writeBytes("WAVEfmt ")
