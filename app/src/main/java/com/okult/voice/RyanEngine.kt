@@ -21,13 +21,13 @@ class RyanEngine(private val context: Context) {
         }
     }
     fun generate(text: String, speed: Float, output: File, listener: Listener) {
-        val root = File(context.filesDir, "ryan-v1")
+        val root = File(context.filesDir, "john-v1")
         if (engine == null) {
-            listener.progress("Preparing Ryan (first use)…")
-            copyAssets("ryan", root)
+            listener.progress("Preparing John (first use)…")
+            copyAssets("john", root)
             if (listener.cancelled()) throw CancellationException()
             engine = OfflineTts(config = OfflineTtsConfig(model = OfflineTtsModelConfig(
-                vits = OfflineTtsVitsModelConfig(model = File(root,"en_US-ryan-medium.onnx").path,
+                vits = OfflineTtsVitsModelConfig(model = File(root,"en_US-john-medium.onnx").path,
                     tokens = File(root,"tokens.txt").path, dataDir = File(root,"espeak-ng-data").path),
                 numThreads = 2)))
         }
@@ -37,7 +37,7 @@ class RyanEngine(private val context: Context) {
             val sampleRate = engine!!.sampleRate()
             chunks.forEachIndexed { index, part ->
                 if (listener.cancelled()) throw CancellationException()
-                listener.progress("Ryan : part ${index + 1}/${chunks.size}…")
+                listener.progress("John : part ${index + 1}/${chunks.size}…")
                 val audio = engine!!.generateWithCallback(part, 0, speed) { if (listener.cancelled()) 0 else 1 }
                 if (listener.cancelled()) throw CancellationException()
                 val bytes = ByteArray(audio.samples.size * 2)

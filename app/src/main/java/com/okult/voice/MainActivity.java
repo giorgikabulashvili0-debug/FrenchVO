@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
     private TextToSpeech tts;
-    private RyanEngine ryan;
+    private RyanEngine john;
     private EditText input;
     private Spinner voices;
     private TextView status, speedLabel;
@@ -34,8 +34,8 @@ public class MainActivity extends Activity {
         input=findViewById(R.id.textInput); voices=findViewById(R.id.voiceSpinner);
         status=findViewById(R.id.statusText); speedLabel=findViewById(R.id.speedLabel);
         preview=findViewById(R.id.previewButton); save=findViewById(R.id.saveButton);
-        ryan=new RyanEngine(getApplicationContext());
-        setVoices(); status.setText("Ryan — offline American male voice. Maximum: 30,000 characters. Keep the app open during generation.");
+        john=new RyanEngine(getApplicationContext());
+        setVoices(); status.setText("John — offline American male voice. Maximum: 30,000 characters. Keep the app open during generation.");
         ((SeekBar)findViewById(R.id.speedSeek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar s,int p,boolean u){rate=.7f+p/100f;speedLabel.setText(String.format(Locale.US,"Speed: %.2f×",rate));}
             public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}
@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
     }
     private void setVoices(){
         int selection=Math.max(0,voices.getSelectedItemPosition());
-        List<String> labels=new ArrayList<>();labels.add("Ryan — male • American English • offline");
+        List<String> labels=new ArrayList<>();labels.add("John — male • American English • offline");
         for(Voice voice:systemVoices)labels.add("Android — "+voice.getName()+(voice.isNetworkConnectionRequired()?" • online":" • offline"));
         voices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
         voices.setSelection(Math.min(selection,labels.size()-1));
@@ -79,9 +79,9 @@ public class MainActivity extends Activity {
         busy(true);status.setText("Generating…");
         if(selected==0){
             worker.execute(()->{
-                File file=new File(getCacheDir(),"Ryan_"+job+".wav");
+                File file=new File(getCacheDir(),"John_"+job+".wav");
                 try{
-                    ryan.generate(text,speed,file,new RyanEngine.Listener(){
+                    john.generate(text,speed,file,new RyanEngine.Listener(){
                         public boolean cancelled(){return job!=generation;}
                         public void progress(String message){runOnUiThread(()->{if(job==generation)status.setText(message);});}
                     });
@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
             });
         }else{
             if(!androidReady){busy(false);status.setText("Android voice engine unavailable.");return;}
-            if(tts.setVoice(systemVoices.get(selected-1))==TextToSpeech.ERROR){busy(false);status.setText("This voice is unavailable. Choose Ryan.");return;}
+            if(tts.setVoice(systemVoices.get(selected-1))==TextToSpeech.ERROR){busy(false);status.setText("This voice is unavailable. Choose John.");return;}
             tts.setSpeechRate(speed);systemId="ANDROID_"+job;systemSave=exporting;
             int result;
             if(exporting){systemFile=new File(getCacheDir(),"Android_"+job+".wav");result=tts.synthesizeToFile(text,null,systemFile,systemId);}
@@ -126,5 +126,5 @@ public class MainActivity extends Activity {
         }catch(Exception e){resolver.delete(uri,null,null);throw e;}
     }
     private void fail(Exception e,int job){runOnUiThread(()->{if(job==generation&&!destroyed){busy(false);status.setText("Error: "+e.getMessage());}});}
-    @Override protected void onDestroy(){destroyed=true;cancel();if(tts!=null)tts.shutdown();worker.execute(()->ryan.release());worker.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;cancel();if(tts!=null)tts.shutdown();worker.execute(()->john.release());worker.shutdown();super.onDestroy();}
 }

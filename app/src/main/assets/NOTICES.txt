@@ -1,5 +1,6 @@
 OK.ULT Voice — source: https://github.com/giorgikabulashvili0-debug/FrenchVO/tree/okult-voice
-Ryan voice: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/medium
+John voice: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/john/medium
 Sherpa-ONNX Apache-2.0: https://github.com/k2-fsa/sherpa-onnx
 espeak-ng GPL-3.0: https://github.com/espeak-ng/espeak-ng
 See the bundled model card and licenses.
+The John model card identifies the LibriVox training dataset as public domain. The Piper voices repository lists MIT. See the upstream card for details.

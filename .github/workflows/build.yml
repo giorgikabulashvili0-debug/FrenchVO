@@ -3,6 +3,9 @@ on:
   push:
     branches: [okult-voice]
   workflow_dispatch:
+concurrency:
+  group: okult-voice-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -25,14 +28,14 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: okultvoice-debug-signing-v1
-      - name: Prepare bundled Ryan voice
+      - name: Prepare bundled John voice
         run: |
           mkdir -p app/libs app/src/main/assets
           curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar -o app/libs/sherpa-onnx-1.13.8.aar
-          curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-ryan-medium.tar.bz2 -o ryan.tar.bz2
-          tar -xjf ryan.tar.bz2
-          mv vits-piper-en_US-ryan-medium app/src/main/assets/ryan
-          curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://huggingface.co/rhasspy/piper-voices/raw/main/en/en_US/ryan/medium/MODEL_CARD -o app/src/main/assets/RYAN-MODEL-CARD.txt
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-john-medium.tar.bz2 -o john.tar.bz2
+          tar -xjf john.tar.bz2
+          mv vits-piper-en_US-john-medium app/src/main/assets/john
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://huggingface.co/rhasspy/piper-voices/raw/main/en/en_US/john/medium/MODEL_CARD -o app/src/main/assets/JOHN-MODEL-CARD.txt
           curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.13.8/LICENSE -o app/src/main/assets/SHERPA-LICENSE.txt
           curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 https://raw.githubusercontent.com/espeak-ng/espeak-ng/master/COPYING -o app/src/main/assets/ESPEAK-LICENSE.txt
       - name: Verify American English voice synthesis
@@ -45,7 +48,7 @@ jobs:
         run: cp app/build/outputs/apk/debug/app-debug.apk OKULT-Voice.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: OKULT-Voice-APK
+          name: OKULT-Voice-John-APK
           path: OKULT-Voice.apk
           if-no-files-found: error
           retention-days: 30
