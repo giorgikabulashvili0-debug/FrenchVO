@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.okult.voice"
     compileSdk = 35
+    androidResources { noCompress += listOf("onnx", "bin") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
