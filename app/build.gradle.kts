@@ -14,8 +14,9 @@ android {
 
     defaultConfig {
         applicationId = "com.okult.voice"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += "x86_64" }
         minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
         versionCode = 3
         versionName = "2.1"
@@ -25,3 +26,9 @@ android {
 android { kotlinOptions { jvmTarget = "17" } }
 dependencies { implementation(files("libs/sherpa-onnx-1.13.8.aar")) }
 dependencies { testImplementation("junit:junit:4.13.2") }
+
+dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
+}
