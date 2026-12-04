@@ -35,7 +35,10 @@ public class MainActivity extends Activity {
         status=findViewById(R.id.statusText); speedLabel=findViewById(R.id.speedLabel);
         preview=findViewById(R.id.previewButton); save=findViewById(R.id.saveButton);
         john=new RyanEngine(getApplicationContext());
+        input.setText(getSharedPreferences("voice",0).getString("script",""));
         setVoices(); status.setText("John — offline American male voice. Maximum: 30,000 characters. Keep the app open during generation.");
+        String previousPhase=getSharedPreferences("voice",0).getString("phase","");
+        if(!previousPhase.isEmpty())status.setText("Previous generation stopped at: "+previousPhase+". Try again or choose an Android voice for a short test.");
         ((SeekBar)findViewById(R.id.speedSeek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar s,int p,boolean u){rate=.7f+p/100f;speedLabel.setText(String.format(Locale.US,"Speed: %.2f×",rate));}
             public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}
@@ -76,6 +79,7 @@ public class MainActivity extends Activity {
         int selected=voices.getSelectedItemPosition();int limit=selected==0?30000:TextToSpeech.getMaxSpeechInputLength();
         if(text.length()>limit){status.setText("Maximum for this voice: "+limit+" characters (including spaces).");return;}
         cancel();final int job=generation;final float speed=rate;
+        getSharedPreferences("voice",0).edit().putString("script",text).putString("phase","Starting generation").commit();
         busy(true);status.setText("Generating…");
         if(selected==0){
             worker.execute(()->{
@@ -86,9 +90,10 @@ public class MainActivity extends Activity {
                         public void progress(String message){runOnUiThread(()->{if(job==generation)status.setText(message);});}
                     });
                     if(job!=generation)return;
+                    getSharedPreferences("voice",0).edit().remove("phase").apply();
                     if(exporting)export(file,job);
                     else runOnUiThread(()->play(file,job));
-                }catch(CancellationException ignored){}catch(Exception e){fail(e,job);}
+                }catch(CancellationException ignored){}catch(Throwable e){fail(e,job);}
                 finally{if(exporting||job!=generation)file.delete();}
             });
         }else{
@@ -125,6 +130,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{if(job==generation&&!destroyed){busy(false);status.setText("Saved: Downloads/OKULTVoice/"+name);}});
         }catch(Exception e){resolver.delete(uri,null,null);throw e;}
     }
-    private void fail(Exception e,int job){runOnUiThread(()->{if(job==generation&&!destroyed){busy(false);status.setText("Error: "+e.getMessage());}});}
+    private void fail(Throwable e,int job){runOnUiThread(()->{if(job==generation&&!destroyed){busy(false);status.setText("Error: "+e.getClass().getSimpleName()+" — "+e.getMessage());}});}
+    @Override protected void onPause(){getSharedPreferences("voice",0).edit().putString("script",input.getText().toString()).apply();super.onPause();}
     @Override protected void onDestroy(){destroyed=true;cancel();if(tts!=null)tts.shutdown();worker.execute(()->john.release());worker.shutdown();super.onDestroy();}
 }

@@ -21,15 +21,17 @@ class RyanEngine(private val context: Context) {
         }
     }
     fun generate(text: String, speed: Float, output: File, listener: Listener) {
-        val root = File(context.filesDir, "john-v1")
+        val root = File(context.filesDir, "john-v2")
         if (engine == null) {
             listener.progress("Preparing John (first use)…")
+            context.getSharedPreferences("voice", 0).edit().putString("phase", "Preparing voice files").commit()
             copyAssets("john", root)
             if (listener.cancelled()) throw CancellationException()
+            context.getSharedPreferences("voice", 0).edit().putString("phase", "Initializing John model").commit()
             engine = OfflineTts(config = OfflineTtsConfig(model = OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(model = File(root,"en_US-john-medium.onnx").path,
                     tokens = File(root,"tokens.txt").path, dataDir = File(root,"espeak-ng-data").path),
-                numThreads = 2)))
+                numThreads = 1)))
         }
         val chunks = splitText(text)
         RandomAccessFile(output, "rw").use { wav ->
@@ -38,7 +40,9 @@ class RyanEngine(private val context: Context) {
             chunks.forEachIndexed { index, part ->
                 if (listener.cancelled()) throw CancellationException()
                 listener.progress("John : part ${index + 1}/${chunks.size}…")
-                val audio = engine!!.generateWithCallback(part, 0, speed) { if (listener.cancelled()) 0 else 1 }
+                context.getSharedPreferences("voice", 0).edit().putString("phase", "Generating chunk ${index + 1}/${chunks.size}").commit()
+                val audio = engine!!.generate(part, 0, speed)
+                check(audio.samples.isNotEmpty()) { "No audio from chunk ${index + 1}" }
                 if (listener.cancelled()) throw CancellationException()
                 val bytes = ByteArray(audio.samples.size * 2)
                 audio.samples.forEachIndexed { i, value ->
@@ -62,11 +66,11 @@ class RyanEngine(private val context: Context) {
         fun splitText(text: String): List<String> {
             val result = mutableListOf<String>()
             var rest = text.trim()
-            while (rest.length > 600) {
-                val window = rest.take(600)
+            while (rest.length > 220) {
+                val window = rest.take(220)
                 var end = window.lastIndexOfAny(charArrayOf('.', '!', '?', '\n')) + 1
-                if (end < 150) end = window.lastIndexOf(' ')
-                if (end < 1) end = 600
+                if (end < 1) end = window.lastIndexOf(' ')
+                if (end < 1) end = 220
                 result.add(rest.take(end)); rest = rest.drop(end).trimStart()
             }
             if (rest.isNotBlank()) result.add(rest)

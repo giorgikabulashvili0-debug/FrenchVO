@@ -6,7 +6,7 @@ class RyanChunkTest {
         val text = (1..5000).joinToString(" ") { "word$it" }
         val chunks = RyanEngine.splitText(text)
         assertEquals(text, chunks.joinToString(" "))
-        assertTrue(chunks.all { it.length <= 600 })
+        assertTrue(chunks.all { it.length <= 220 })
     }
     @Test fun sentencesRemainTogetherWherePossible() {
         val sentence = "Here is a complete English sentence. "
@@ -17,6 +17,6 @@ class RyanChunkTest {
         val text = "é".repeat(30000)
         val chunks = RyanEngine.splitText(text)
         assertEquals(text, chunks.joinToString(""))
-        assertEquals(50, chunks.size)
+        assertEquals(137, chunks.size)
     }
 }
