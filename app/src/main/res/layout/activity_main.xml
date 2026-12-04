@@ -55,12 +55,14 @@
             android:layout_marginTop="6dp"
             android:background="#F3E9D7" />
 
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Narration style" android:layout_marginTop="12dp" />
+        <Spinner android:id="@+id/styleSpinner" android:layout_width="match_parent" android:layout_height="52dp" />
         <TextView
             android:id="@+id/speedLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Speed: 0.90×"
+            android:text="Speed: 0.94×"
             android:textColor="#55534F"
             android:textStyle="bold" />
 
@@ -69,14 +71,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="60"
-            android:progress="20" />
+            android:progress="24" />
 
         <Button
             android:id="@+id/previewButton"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="20dp"
-            android:text="▶ Preview"
+            android:text="▶ Preview first 350 characters"
             android:textAllCaps="false"
             android:textSize="17sp" />
 

@@ -20,28 +20,31 @@ class RyanEngine(private val context: Context) {
             check(temporary.renameTo(target)) { "Could not prepare voice" }
         }
     }
-    fun generate(text: String, speed: Float, output: File, listener: Listener) {
-        val root = File(context.filesDir, "john-v2")
+    fun generate(text: String, speed: Float, sid: Int, cinematic: Boolean, output: File, listener: Listener) {
+        val root = File(context.filesDir, "kokoro-v1-int8")
         if (engine == null) {
-            listener.progress("Preparing John (first use)…")
+            listener.progress("Preparing Kokoro (first use)…")
             context.getSharedPreferences("voice", 0).edit().putString("phase", "Preparing voice files").commit()
-            copyAssets("john", root)
+            copyAssets("kokoro", root)
             if (listener.cancelled()) throw CancellationException()
-            context.getSharedPreferences("voice", 0).edit().putString("phase", "Initializing John model").commit()
+            context.getSharedPreferences("voice", 0).edit().putString("phase", "Initializing Kokoro model").commit()
             engine = OfflineTts(config = OfflineTtsConfig(model = OfflineTtsModelConfig(
-                vits = OfflineTtsVitsModelConfig(model = File(root,"en_US-john-medium.onnx").path,
-                    tokens = File(root,"tokens.txt").path, dataDir = File(root,"espeak-ng-data").path),
+                kokoro = OfflineTtsKokoroModelConfig(model = File(root,"model.int8.onnx").path,
+                    voices = File(root,"voices.bin").path, tokens = File(root,"tokens.txt").path, dataDir = File(root,"espeak-ng-data").path, lexicon = File(root,"lexicon-us-en.txt").path),
                 numThreads = 1)))
         }
-        val chunks = splitText(text)
+        val chunks = text.split(Regex("\\n\\s*\\n")).filter { it.isNotBlank() }.flatMap { paragraph -> splitText(paragraph).mapIndexed { i, part -> Pair(part, i == 0) } }
         RandomAccessFile(output, "rw").use { wav ->
             wav.setLength(0); wav.write(ByteArray(44))
             val sampleRate = engine!!.sampleRate()
-            chunks.forEachIndexed { index, part ->
+            chunks.forEachIndexed { index, item ->
+                val (part, paragraphStart) = item
                 if (listener.cancelled()) throw CancellationException()
-                listener.progress("John : part ${index + 1}/${chunks.size}…")
+                listener.progress("Kokoro : part ${index + 1}/${chunks.size}…")
                 context.getSharedPreferences("voice", 0).edit().putString("phase", "Generating chunk ${index + 1}/${chunks.size}").commit()
-                val audio = engine!!.generate(part, 0, speed)
+                val localSpeed = if (cinematic && (part.endsWith("?") || part.length < 65)) speed * 0.94f else speed
+                val audio = engine!!.generate(part, sid, localSpeed)
+                if (index > 0 && cinematic && paragraphStart) wav.write(ByteArray((sampleRate * 0.28f).toInt() * 2))
                 check(audio.samples.isNotEmpty()) { "No audio from chunk ${index + 1}" }
                 if (listener.cancelled()) throw CancellationException()
                 val bytes = ByteArray(audio.samples.size * 2)

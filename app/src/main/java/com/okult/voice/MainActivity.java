@@ -19,7 +19,9 @@ public class MainActivity extends Activity {
     private Spinner voices;
     private TextView status, speedLabel;
     private Button preview, save;
-    private float rate=.9f;
+    private float rate=.94f;
+    private Spinner styles;
+    private static final int[] SIDS={17,16,14,12,13,11,3,7};
     private boolean androidReady=false, destroyed=false;
     private final List<Voice> systemVoices=new ArrayList<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -36,56 +38,39 @@ public class MainActivity extends Activity {
         preview=findViewById(R.id.previewButton); save=findViewById(R.id.saveButton);
         john=new RyanEngine(getApplicationContext());
         input.setText(getSharedPreferences("voice",0).getString("script",""));
-        setVoices(); status.setText("John — offline American male voice. Maximum: 30,000 characters. Keep the app open during generation.");
+        setVoices(); styles=findViewById(R.id.styleSpinner);
+        styles.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Mystery documentary","Natural narration"}));
+        status.setText("Kokoro — offline neural voices. Preview first, then export up to 30,000 characters.");
         String previousPhase=getSharedPreferences("voice",0).getString("phase","");
-        if(!previousPhase.isEmpty())status.setText("Previous generation stopped at: "+previousPhase+". Try again or choose an Android voice for a short test.");
+        if(!previousPhase.isEmpty())status.setText("Previous generation stopped at: "+previousPhase+". Try again or try a short preview.");
         ((SeekBar)findViewById(R.id.speedSeek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar s,int p,boolean u){rate=.7f+p/100f;speedLabel.setText(String.format(Locale.US,"Speed: %.2f×",rate));}
             public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}
         });
         preview.setOnClickListener(v->start(false)); save.setOnClickListener(v->start(true));
         findViewById(R.id.stopButton).setOnClickListener(v->{cancel();busy(false);status.setText("Stopped.");});
-        tts=new TextToSpeech(this, code->{
-            if(code==TextToSpeech.SUCCESS) runOnUiThread(()->{
-                androidReady=true;
-                if(tts.getVoices()!=null) for(Voice voice:tts.getVoices())
-                    if("en".equals(voice.getLocale().getLanguage()) && "US".equals(voice.getLocale().getCountry())) systemVoices.add(voice);
-                systemVoices.sort(Comparator.comparing(Voice::getName)); setVoices();
-                tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
-                    public void onStart(String id){}
-                    public void onDone(String id){
-                        if(!id.equals(systemId))return;
-                        final int job=generation; final File file=systemFile;
-                        if(systemSave)worker.execute(()->{try{export(file,job);}catch(Exception e){fail(e,job);}finally{file.delete();}});
-                        else runOnUiThread(()->{if(job==generation){busy(false);status.setText("Done.");}});
-                    }
-                    public void onError(String id){if(id.equals(systemId))fail(new Exception("Android voice engine error"),generation);}
-                });
-            });
-        });
     }
     private void setVoices(){
-        int selection=Math.max(0,voices.getSelectedItemPosition());
-        List<String> labels=new ArrayList<>();labels.add("John — male • American English • offline");
-        for(Voice voice:systemVoices)labels.add("Android — "+voice.getName()+(voice.isNetworkConnectionRequired()?" • online":" • offline"));
-        voices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
-        voices.setSelection(Math.min(selection,labels.size()-1));
+        String[] names={"Onyx — US male","Michael — US male","Fenrir — US male","Echo — US male","Eric — US male","Adam — US male","Heart — US female","Nova — US female"};
+        voices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));
     }
-    private void busy(boolean value){preview.setEnabled(!value);save.setEnabled(!value);voices.setEnabled(!value);getWindow().getDecorView().setKeepScreenOn(value);}
+    private void busy(boolean value){preview.setEnabled(!value);save.setEnabled(!value);voices.setEnabled(!value);styles.setEnabled(!value);getWindow().getDecorView().setKeepScreenOn(value);}
     private void cancel(){generation++; systemId=null;if(tts!=null)tts.stop();if(player!=null){player.release();player=null;}}
     private void start(boolean exporting){
         String text=input.getText().toString().trim();
         if(text.isEmpty()){status.setText("Paste your English script.");return;}
-        int selected=voices.getSelectedItemPosition();int limit=selected==0?30000:TextToSpeech.getMaxSpeechInputLength();
+        int selected=voices.getSelectedItemPosition();int limit=30000;
         if(text.length()>limit){status.setText("Maximum for this voice: "+limit+" characters (including spaces).");return;}
         cancel();final int job=generation;final float speed=rate;
         getSharedPreferences("voice",0).edit().putString("script",text).putString("phase","Starting generation").commit();
         busy(true);status.setText("Generating…");
-        if(selected==0){
+        final int sid=SIDS[Math.max(0,selected)]; final boolean cinematic=styles.getSelectedItemPosition()==0;
+        final String renderText=exporting?text:text.substring(0,Math.min(text.length(),350));
+        {
             worker.execute(()->{
-                File file=new File(getCacheDir(),"John_"+job+".wav");
+                File file=new File(getCacheDir(),"Kokoro_"+job+".wav");
                 try{
-                    john.generate(text,speed,file,new RyanEngine.Listener(){
+                    john.generate(renderText,speed,sid,cinematic,file,new RyanEngine.Listener(){
                         public boolean cancelled(){return job!=generation;}
                         public void progress(String message){runOnUiThread(()->{if(job==generation)status.setText(message);});}
                     });
@@ -96,14 +81,6 @@ public class MainActivity extends Activity {
                 }catch(CancellationException ignored){}catch(Throwable e){fail(e,job);}
                 finally{if(exporting||job!=generation)file.delete();}
             });
-        }else{
-            if(!androidReady){busy(false);status.setText("Android voice engine unavailable.");return;}
-            if(tts.setVoice(systemVoices.get(selected-1))==TextToSpeech.ERROR){busy(false);status.setText("This voice is unavailable. Choose John.");return;}
-            tts.setSpeechRate(speed);systemId="ANDROID_"+job;systemSave=exporting;
-            int result;
-            if(exporting){systemFile=new File(getCacheDir(),"Android_"+job+".wav");result=tts.synthesizeToFile(text,null,systemFile,systemId);}
-            else result=tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,systemId);
-            if(result==TextToSpeech.ERROR)fail(new Exception("Could not generate voice"),job);
         }
     }
     private void play(File file,int job){
