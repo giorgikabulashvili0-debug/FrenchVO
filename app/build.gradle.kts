@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.okult.voice"
     compileSdk = 35
+    androidResources { noCompress += listOf("onnx", "bin") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -18,8 +19,8 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 4
-        versionName = "3.0"
+        versionCode = 5
+        versionName = "3.1"
     }
 }
 

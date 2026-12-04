@@ -48,13 +48,13 @@ public class MainActivity extends Activity {
             public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}
         });
         preview.setOnClickListener(v->start(false)); save.setOnClickListener(v->start(true));
-        findViewById(R.id.stopButton).setOnClickListener(v->{cancel();busy(false);status.setText("Stopped.");});
+        findViewById(R.id.stopButton).setOnClickListener(v->{cancel();getSharedPreferences("voice",0).edit().remove("phase").apply();busy(false);status.setText("Stopped.");});
     }
     private void setVoices(){
         String[] names={"Onyx — US male","Michael — US male","Fenrir — US male","Echo — US male","Eric — US male","Adam — US male","Heart — US female","Nova — US female"};
         voices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));
     }
-    private void busy(boolean value){preview.setEnabled(!value);save.setEnabled(!value);voices.setEnabled(!value);styles.setEnabled(!value);getWindow().getDecorView().setKeepScreenOn(value);}
+    private void busy(boolean value){preview.setEnabled(!value);save.setEnabled(!value);voices.setEnabled(!value);styles.setEnabled(!value);input.setEnabled(!value);getWindow().getDecorView().setKeepScreenOn(value);}
     private void cancel(){generation++; systemId=null;if(tts!=null)tts.stop();if(player!=null){player.release();player=null;}}
     private void start(boolean exporting){
         String text=input.getText().toString().trim();

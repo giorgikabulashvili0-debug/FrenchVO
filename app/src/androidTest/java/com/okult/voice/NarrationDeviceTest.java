@@ -31,20 +31,21 @@ public class NarrationDeviceTest {
             while(longText.length() < 8500) {
                 for (String line : lines) longText.append(line).append("\n\n");
             }
-            generate(scenario,longText.toString(), 1800000, 240);
+            generate(scenario,longText.toString(), 1800000, 420);
         }
     }
     private void generate(ActivityScenario<MainActivity> scenario, String script, long timeout, int minSeconds) throws Exception {
         scenario.onActivity(a -> {
             ((EditText)a.findViewById(R.id.textInput)).setText(script);
             a.findViewById(R.id.saveButton).performClick();
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         });
         long end = System.currentTimeMillis() + timeout;
         AtomicReference<String> status = new AtomicReference<>("");
         while(System.currentTimeMillis() < end) {
             scenario.onActivity(a -> status.set(((TextView)a.findViewById(R.id.statusText)).getText().toString()));
             String s = status.get();
-            if(s.startsWith("Error:")) fail(s);
+            if(s.startsWith("Error:") || s.startsWith("Previous generation stopped")) fail(s);
             if(s.startsWith("Saved: Downloads/OKULTVoice/")) {
                 String filename=s.substring(s.lastIndexOf('/')+1);
                 ContentResolver r=InstrumentationRegistry.getInstrumentation().getTargetContext().getContentResolver();
