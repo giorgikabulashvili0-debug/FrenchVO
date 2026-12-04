@@ -85,7 +85,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="10dp"
-            android:text="⬇ Generate & save WAV"
+            android:text="⬇ Generate &amp; save WAV"
             android:textAllCaps="false"
             android:textSize="17sp" />
 
