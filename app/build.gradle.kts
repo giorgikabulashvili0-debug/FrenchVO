@@ -14,12 +14,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.okult.voice"
+        applicationId = "com.okult.voice.studio"
         ndk { abiFilters += "arm64-v8a" }
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "3.1"
+        versionCode = 6
+        versionName = "4.0-beta"
     }
 }
 

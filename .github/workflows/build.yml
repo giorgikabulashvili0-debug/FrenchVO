@@ -1,7 +1,7 @@
 name: Build Android APK
 on:
   push:
-    branches: [okult-voice]
+    branches: [okult-voice-4]
   workflow_dispatch:
 concurrency:
   group: okult-voice-${{ github.ref }}
@@ -28,29 +28,19 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: okultvoice-debug-signing-v1
-      - name: Prepare bundled Kokoro voices
+      - name: Prepare compile dependency for legacy engine
         run: |
-          mkdir -p app/libs app/src/main/assets/kokoro
+          mkdir -p app/libs
           curl -fL --retry 5 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar -o app/libs/sherpa-onnx-1.13.8.aar
-          python -m pip install huggingface_hub sherpa-onnx==1.13.8
-          python -c "from huggingface_hub import snapshot_download; snapshot_download('csukuangfj/kokoro-int8-multi-lang-v1_0',local_dir='app/src/main/assets/kokoro',allow_patterns=['model.int8.onnx','voices.bin','tokens.txt','lexicon-us-en.txt','espeak-ng-data/**','LICENSE','README.md'])"
-          rm -rf app/src/main/assets/kokoro/.cache
-          curl -fL --retry 5 --retry-all-errors https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.13.8/LICENSE -o app/src/main/assets/SHERPA-LICENSE.txt
-          curl -fL --retry 5 --retry-all-errors https://raw.githubusercontent.com/espeak-ng/espeak-ng/master/COPYING -o app/src/main/assets/ESPEAK-LICENSE.txt
-      - name: Verify Kokoro and generate voice comparison samples
-        run: python scripts/check_voice.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: OKULT-Kokoro-voice-samples
-          path: voice-samples/*.wav
-          if-no-files-found: error
+      - name: Check Qwen server syntax
+        run: python -m py_compile qwen-server/server.py
       - name: Build APK
         run: gradle --no-daemon testDebugUnitTest assembleDebug
       - name: Name APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk OKULT-Voice-3.1.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk OKULT-Voice-4.0-beta.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: OKULT-Voice-3.1-APK
-          path: OKULT-Voice-3.1.apk
+          name: OKULT-Voice-4.0-beta-APK
+          path: OKULT-Voice-4.0-beta.apk
           if-no-files-found: error
           retention-days: 30
